@@ -1,234 +1,250 @@
-# 🧠 Stroke Risk & Recovery Intelligence System (SRRIS)
-### *Advanced Causal AI Simulator & Clinical Decision Support System (CDSS)*
+# SRRIS — Stroke Risk & Recovery Intelligence System
 
-<div align="center">
+> An AI/ML research and engineering project for stroke risk assessment, recovery prediction, medical-image analysis, clinical document extraction, ECG processing, and causal what-if analysis.
 
-[![GitHub Release](https://img.shields.io/github/v/release/OmNinave/SRRIS-Stroke-Risk-Recovery-Information-System-?color=blue&style=flat-square)](https://github.com/OmNinave/SRRIS-Stroke-Risk-Recovery-Information-System-)
-[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
-[![Next.js](https://img.shields.io/badge/Next.js-black?style=flat-square&logo=next.js)](https://nextjs.org)
-[![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?style=flat-square&logo=pytorch)](https://pytorch.org)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com)
+SRRIS is a full-stack decision-support prototype that combines machine learning pipelines with a Next.js dashboard and FastAPI backend. The project explores how multiple AI modalities can be brought together into a single workflow for structured patient-level insights.
 
-</div>
+**Important:** SRRIS is a research/portfolio project and is **not a medical device or a substitute for professional clinical judgment**. Model outputs should not be used to make real-world medical decisions.
 
----
+## ✨ What It Does
 
-## 🌟 Platform Overview
+- **Stroke risk assessment** using ensemble machine-learning models.
+- **Recovery prediction** with survival-analysis techniques and 90-day outcome estimates.
+- **Causal what-if analysis** using DoWhy to explore how modifiable factors can affect predicted outcomes.
+- **MRI/CT image analysis** with deep-learning vision models for stroke-related lesion classification.
+- **ECG processing** for waveform extraction and rhythm-related analysis.
+- **Clinical document OCR/NLP** for extracting structured information from medical documents.
+- **Patient dashboard** for bringing predictions and extracted information into a unified interface.
+- **Authentication and protected data operations** for the application workflow.
+- **Containerized development** with Docker and Docker Compose support.
 
-**SRRIS** is a clinical-grade decision support platform designed to assist medical practitioners in the diagnosis, prognosis, and rehabilitation of ischemic/hemorrhagic stroke patients. 
+## 🧠 AI / ML Pipeline
 
-By decoupling a heavy, state-of-the-art Python ML/AI backend from a highly responsive Next.js glassmorphism frontend dashboard, SRRIS provides real-time diagnostic insights, ECG digitizing, MRI lesion recognition, and an interactive **Causal AI Sandbox** for "What-If" clinical simulations.
+SRRIS brings several ML approaches together rather than relying on a single model:
 
-> [!NOTE]
-> All AI models, GPU gates, NLP extraction pipelines, and cascading database operations are fully decoupled, containerized, and built using clinical-grade software standards.
+| Area | Technologies / Approach |
+| --- | --- |
+| Risk prediction | Scikit-learn, XGBoost, LightGBM, CatBoost |
+| Explainability | SHAP |
+| Recovery prediction | Scikit-survival |
+| Causal inference | DoWhy |
+| Deep learning | PyTorch, TensorFlow, Keras |
+| Computer vision | VGG19/DenseNet-style CNN pipelines, OpenCV |
+| OCR / NLP | EasyOCR, Transformers, document parsing |
+| ECG / signals | NeuroKit2 |
+| Data processing | NumPy, Pandas, SciPy |
 
----
+The backend dependency set reflects the project's broader experimentation across tabular ML, survival analysis, causal inference, computer vision, NLP/OCR, and signal processing. fileciteturn66file0L2-L5
 
-## 📸 Interface Preview
-
-<table border="0">
-  <tr>
-    <td width="50%">
-      <p align="center"><b>🔐 Clinical Portal</b></p>
-      <img src="docs/images/01_login.png" alt="Clinical Portal" width="100%"/>
-    </td>
-    <td width="50%">
-      <p align="center"><b>📋 Patient Directory</b></p>
-      <img src="docs/images/02_directory.png" alt="Patient Directory" width="100%"/>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%">
-      <p align="center"><b>🩺 Patient Profile & Diagnostic Dashboard</b></p>
-      <img src="docs/images/03_patient_profile.png" alt="Patient Profile Dashboard" width="100%"/>
-    </td>
-    <td width="50%">
-      <p align="center"><b>🔮 Recovery Trajectory & Causal Sandbox</b></p>
-      <img src="docs/images/04_recovery_intelligence.png" alt="Recovery Intelligence" width="100%"/>
-    </td>
-  </tr>
-</table>
-
----
-
-## 🏗️ Project Architecture
-
-The system utilizes a modern decoupled monorepo structure:
+## 🖥️ Application Architecture
 
 ```mermaid
 graph TD
-    subgraph Frontend [Next.js Dashboard - Port 3000]
-        FD[Patient Directory] --> FP[Patient Profile Dashboard]
-        FP --> RS[Causal AI Sandbox]
-        FP --> DV[Document OCR Vault]
-        FP --> RV[MRI Scan Viewer]
-    end
+    UI[Next.js + React Dashboard]
+    API[FastAPI Backend]
+    ML[ML / AI Pipelines]
+    DB[(SQL Database)]
+    FILES[Uploaded Documents & Images]
 
-    subgraph Backend [FastAPI Server - Port 8080]
-        API[API Endpoints] --> AE[AI Diagnostic Engine]
-        API --> RE[Recovery Engine & DoWhy]
-        API --> VE[Vision & Radiology Service]
-        API --> ED[ECG Digitizer]
-        API --> DE[Cascading Delete Pipeline]
-    end
-
-    subgraph Database [SQLite Storage]
-        DB[(srris_production_v5.db)]
-    end
-
-    subgraph Disk [Physical Storage]
-        uploads[uploads/ directory]
-    end
-
-    FD -- REST API / SSE --> API
-    API -- Read/Write --> DB
-    DE -- Cascade Wipe --> DB
-    DE -- Disk Wipe --> uploads
-    VE -- Load Images --> uploads
+    UI -->|REST API| API
+    API --> ML
+    API --> DB
+    API --> FILES
+    ML --> DB
 ```
 
----
+### Frontend
 
-## 🚀 Core Modules & AI Capabilities
+The frontend is built with **Next.js and React**, with Three.js tooling, GSAP animations, Recharts visualizations, Axios-based API communication, and Tailwind CSS support. fileciteturn67file0L2-L5
 
-### 1. 🔮 Recovery Trajectory & Causal Sandbox
-*   **Survival Prognosis**: Uses an ensemble of survival classifiers to generate a 90-day clinical recovery trajectory curve, predicting mRS (modified Rankin Scale) score probabilities (Independent vs. Dependent vs. Deceased).
-*   **DoWhy Causal AI Sandbox**: A highly interactive What-If simulator. Doctors can manipulate modifiable traits (e.g., Systolic BP, blood sugar levels, medication adherence) to see the counterfactual impact on 90-day recovery probability, while trait immutability checks prevent changes to non-modifiable factors (e.g., Age).
+### Backend
 
-### 2. 🩻 Radiology CT/MRI Lesion Detector
-*   **Multi-slice CNN Classifier**: Powered by a hybrid VGG19 + DenseNet121 ensemble model. Slice-by-slice analysis pinpoints ischemic or hemorrhagic stroke locations, rendering structural heatmaps directly to the clinical dashboard.
+The backend uses **FastAPI** with Uvicorn, Pydantic, SQLAlchemy, authentication libraries, rate limiting, machine-learning libraries, computer-vision tooling, OCR/NLP packages, and Google AI integration. fileciteturn66file0L2-L5
 
-### 3. 📈 1D CNN ECG Digitizer
-*   **Waveform Extractor**: Automatically scans hand-drawn or paper-printed ECG graphs, digitizing them into a standard 12-lead signal tensor (12 channels, 5000 samples) and classifying rhythm disturbances (Atrial Fibrillation, Arrhythmia, Normal Sinus Rhythm).
+## 📸 Interface Preview
 
-### 4. 📝 NLP OCR Discharge Summary Engine
-*   **TrOCR & EasyOCR Multimodal Pipeline**: Converts handwritten clinical doctor notes and lab reports into highly structured JSON schemas, mapping out medications, past surgeries, and clinical events.
+The repository includes interface screenshots under `docs/images/`, covering the main portal, patient directory, patient profile/dashboard, and recovery intelligence workflow.
 
-### 5. 🛡️ Secure Patient Expungement (HIPAA & GDPR Compliance)
-*   **Credential-Gated Deletion**: Destructive deletion of clinical data requires active re-authentication of doctor passwords.
-*   **Cascading Database Purge**: Safely removes all related child tables (`LabResults`, `Medications`, `ScanResults`, `DoctorOverrides`, `AuditLogs`) to guarantee zero orphaned records persist.
-*   **Physical Disk Wipe**: Recursively deletes all uploads, raw clinical files, and generated AI images associated with the patient from the server disk.
+| Clinical Portal | Patient Directory |
+| --- | --- |
+| ![Clinical Portal](docs/images/01_login.png) | ![Patient Directory](docs/images/02_directory.png) |
 
----
+| Patient Dashboard | Recovery Intelligence |
+| --- | --- |
+| ![Patient Dashboard](docs/images/03_patient_profile.png) | ![Recovery Intelligence](docs/images/04_recovery_intelligence.png) |
 
-## 🛠️ Installation & Setup
+## 🏗️ Key Engineering Areas
+
+### 1. Risk & Recovery Modeling
+
+Multiple supervised-learning approaches are used to investigate stroke risk and recovery outcomes. Survival-analysis models extend the system beyond a simple classification result by modeling predicted recovery trajectories.
+
+### 2. Causal AI Sandbox
+
+The DoWhy-based sandbox provides an experimental **what-if** workflow. Users can alter selected modifiable variables and inspect how those changes affect the model's estimated outcome.
+
+This is intended as a demonstration of causal-inference concepts, not as validated treatment guidance.
+
+### 3. Medical Image Analysis
+
+Computer-vision pipelines process CT/MRI-style medical images and investigate lesion classification using deep-learning models and image-processing tools.
+
+### 4. OCR + NLP
+
+The document pipeline combines OCR and NLP tooling to convert unstructured clinical documents into structured information that can be displayed in the application.
+
+### 5. ECG Processing
+
+Signal-processing workflows use NeuroKit2 and related Python tooling to work with ECG data and investigate rhythm-related features.
+
+## 🛠️ Tech Stack
+
+**Frontend**
+
+- Next.js
+- React
+- Tailwind CSS
+- Three.js / React Three Fiber
+- GSAP
+- Recharts
+- Axios
+
+**Backend**
+
+- Python
+- FastAPI
+- Uvicorn
+- Pydantic
+- SQLAlchemy
+- JWT/authentication tooling
+- SlowAPI
+
+**AI / Data**
+
+- Scikit-learn
+- XGBoost
+- LightGBM
+- CatBoost
+- SHAP
+- Scikit-survival
+- DoWhy
+- PyTorch
+- TensorFlow / Keras
+- Transformers
+- EasyOCR
+- OpenCV
+- NeuroKit2
+- Pandas / NumPy / SciPy
+
+**Infrastructure**
+
+- Docker
+- Docker Compose
+- Environment-based configuration
+
+## 📁 Repository Structure
+
+```text
+SRRIS-Stroke-Risk-Recovery-Information-System-/
+├── backend/
+│   ├── app/
+│   ├── scripts/
+│   ├── tests/
+│   ├── requirements.txt
+│   └── ...
+├── frontend/
+│   ├── app/
+│   ├── components/
+│   ├── public/
+│   ├── package.json
+│   └── ...
+├── docs/
+│   └── images/
+├── .env.example
+├── backend.Dockerfile
+├── frontend.Dockerfile
+├── docker-compose.yml
+└── README.md
+```
+
+## 🚀 Getting Started
 
 ### Prerequisites
-*   **Python 3.11** (Required for machine learning library alignment and native binary packages)
-*   **Node.js 18+**
 
----
+- Python 3.11
+- Node.js 18+
+- npm
+- Docker / Docker Compose (optional)
 
-### 1. Backend Server Setup
+### Backend
 
-1. **Navigate to the backend folder**:
-   ```bash
-   cd backend
-   ```
+```bash
+cd backend
+python -m venv .venv
+```
 
-2. **Create and activate a virtual environment**:
-   ```bash
-   python -m venv .venv
-   # Windows:
-   .venv\Scripts\activate
-   # Linux/macOS:
-   source .venv/bin/activate
-   ```
+Activate the environment:
 
-3. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
+```bash
+# Windows
+.venv\Scripts\activate
 
-4. **Configure your environment variables**:
-   Copy `.env.example` in the backend root to `.env` and set the required variables:
-   ```env
-   GOOGLE_API_KEY=your_gemini_api_key_here
-   JWT_SECRET_KEY=your_jwt_secret_key_here
-   SRRIS_DEV=true
-   ```
+# macOS / Linux
+source .venv/bin/activate
+```
 
-5. **Seed the database with mock scientific data**:
-   ```bash
-   python -m app.db.seed_scientific_data
-   ```
+Install dependencies:
 
-6. **Train the machine learning models** (generates all essential local model binaries):
-   ```bash
-   python scripts/train_all_models.py
-   ```
+```bash
+pip install -r requirements.txt
+```
 
-7. **Start the FastAPI server**:
-   ```bash
-   python run.py
-   ```
-   *The backend will boot up at `http://127.0.0.1:8080`.*
+Create a local `.env` from `.env.example` and configure the required environment variables.
 
----
+Start the API:
 
-### 2. Frontend Next.js Setup
+```bash
+python run.py
+```
 
-1. **Navigate to the frontend folder**:
-   ```bash
-   cd ../frontend
-   ```
+### Frontend
 
-2. **Install Node packages**:
-   ```bash
-   npm install
-   ```
+In a second terminal:
 
-3. **Run the Next.js development server**:
-   ```bash
-   npm run dev
-   ```
-   *Open `http://localhost:3000` in your browser.*
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
----
+The development frontend runs on the local Next.js development server.
 
-### 🔑 Clinical Demo Access
-Once both services are running, you can access the clinical portal:
-* **URL**: `http://localhost:3000`
-* **Credentials**:
+### Docker
 
-| Role | Username | Password |
-|---|---|---|
-| **Clinician Account** | `dr_smith` | `secure123` |
-| **Departmental Portal** | `NEURO_DEPT` | `HOSPITAL_2024_SECURE` |
+The repository also includes separate frontend/backend Dockerfiles and a `docker-compose.yml` for containerized development.
 
----
+## 🔐 Configuration & Security
+
+- Keep secrets in local environment variables; never commit real API keys or credentials.
+- Use `.env.example` as the configuration template.
+- Authentication and authorization should be reviewed before any real deployment.
+- Do not use generated predictions as medical advice or clinical decisions.
+- Any deployment handling real patient information would require appropriate security, privacy, regulatory, and clinical validation beyond this project.
 
 ## 🧪 Testing
 
-Run the complete automated API integration test suite:
-```bash
-# From the root directory:
-python backend/tests/test_api.py
-```
-This script validates health status, doctor token authentication, patient schema details, AI summary cards, recovery trajectory calculations, DoWhy counterfactual simulation inputs, and CORS configuration.
+The project includes backend and frontend testing infrastructure. Before submitting changes, run the relevant test commands defined by the current backend/frontend setup.
 
----
+## 🎯 Why I Built It
 
-## 👥 Development Team & Collaborators
+SRRIS was built to explore a difficult engineering problem: **how can different AI systems—tabular ML, computer vision, NLP/OCR, signal processing, survival analysis, and causal inference—work together inside one usable application?**
 
-The **SRRIS** platform is designed, developed, and maintained by:
+The project demonstrates my interest in building AI systems beyond isolated notebooks: connecting models to APIs, application logic, data storage, visualization, authentication, and a user-facing interface.
 
-* **Om Ninave** — *Lead System Architect*  
-  [![GitHub](https://img.shields.io/badge/GitHub-OmNinave-181717?style=flat-square&logo=github)](https://github.com/OmNinave)  
-  *Email:* `ninaveom28@gmail.com`
+## 👨‍💻 Contributors
 
-* **Manav Mendhe** — *Collaborator*  
-  [![GitHub](https://img.shields.io/badge/GitHub-Manavdotexe-181717?style=flat-square&logo=github)](https://github.com/Manavdotexe)  
-  *Email:* `manavmendhemm@gmail.com`
+SRRIS was developed collaboratively. Lavish Rahangdale contributed as part of the project team.
 
-* **lavish Rahangdale** — *Collaborator*  
-  [![GitHub](https://img.shields.io/badge/GitHub-Lavish911-181717?style=flat-square&logo=github)](https://github.com/Lavish911)  
-  *Email:* `lavishr213@gmail.com`
+## 📌 Project Status
 
-* **Xashwathama** — *Collaborator*  
-  [![GitHub](https://img.shields.io/badge/GitHub-Xashwathama-181717?style=flat-square&logo=github)](https://github.com/Xashwathama)  
-  *Email:* `Krushnanagalkar111@gmail.com`
-
-* **nihardeploy** — *Collaborator*  
-  [![GitHub](https://img.shields.io/badge/GitHub-nihardeploy-181717?style=flat-square&logo=github)](https://github.com/nihardeploy)  
-  *Email:* `Niharsalunke02@gmail.com`
+SRRIS is an experimental/research-oriented portfolio project. The repository contains multiple AI/ML modules and application infrastructure, and individual models may require local datasets, trained weights, system dependencies, or additional configuration to reproduce every workflow.
