@@ -1,250 +1,85 @@
 # SRRIS — Stroke Risk & Recovery Intelligence System
 
-> An AI/ML research and engineering project for stroke risk assessment, recovery prediction, medical-image analysis, clinical document extraction, ECG processing, and causal what-if analysis.
+SRRIS is a research prototype for exploring stroke risk and recovery models with synthetic patient records. A Next.js dashboard brings together document extraction, model estimates and a 90-day recovery view. FastAPI connects the dashboard to Python services and a local SQLite database.
 
-SRRIS is a full-stack decision-support prototype that combines machine learning pipelines with a Next.js dashboard and FastAPI backend. The project explores how multiple AI modalities can be brought together into a single workflow for structured patient-level insights.
+**[Explore the API](backend/app/main.py)** · [Review the models](#models-and-reproducibility) · [Run locally](#run-locally) · [Project team](#project-team)
 
-**Important:** SRRIS is a research/portfolio project and is **not a medical device or a substitute for professional clinical judgment**. Model outputs should not be used to make real-world medical decisions.
+> **Research use only**  
+> Use synthetic records and sample documents. The outputs are experimental and must never guide diagnosis, treatment or other clinical decisions. Keep real patient information out of this prototype.
 
-## ✨ What It Does
+## Walk through a record
 
-- **Stroke risk assessment** using ensemble machine-learning models.
-- **Recovery prediction** with survival-analysis techniques and 90-day outcome estimates.
-- **Causal what-if analysis** using DoWhy to explore how modifiable factors can affect predicted outcomes.
-- **MRI/CT image analysis** with deep-learning vision models for stroke-related lesion classification.
-- **ECG processing** for waveform extraction and rhythm-related analysis.
-- **Clinical document OCR/NLP** for extracting structured information from medical documents.
-- **Patient dashboard** for bringing predictions and extracted information into a unified interface.
-- **Authentication and protected data operations** for the application workflow.
-- **Containerized development** with Docker and Docker Compose support.
-
-## 🧠 AI / ML Pipeline
-
-SRRIS brings several ML approaches together rather than relying on a single model:
-
-| Area | Technologies / Approach |
+| 1. Sign in | 2. Find a synthetic record |
 | --- | --- |
-| Risk prediction | Scikit-learn, XGBoost, LightGBM, CatBoost |
-| Explainability | SHAP |
-| Recovery prediction | Scikit-survival |
-| Causal inference | DoWhy |
-| Deep learning | PyTorch, TensorFlow, Keras |
-| Computer vision | VGG19/DenseNet-style CNN pipelines, OpenCV |
-| OCR / NLP | EasyOCR, Transformers, document parsing |
-| ECG / signals | NeuroKit2 |
-| Data processing | NumPy, Pandas, SciPy |
+| ![SRRIS sign-in screen](docs/images/01_login.png) | ![Patient directory and search controls](docs/images/02_directory.png) |
+| **3. Review the patient timeline** | **4. Explore the recovery view** |
+| ![Patient profile with summary and timeline](docs/images/03_patient_profile.png) | ![Recovery dashboard with trajectory chart](docs/images/04_recovery_intelligence.png) |
 
-The backend dependency set reflects the project's broader experimentation across tabular ML, survival analysis, causal inference, computer vision, NLP/OCR, and signal processing. fileciteturn66file0L2-L5
+Start in the [directory](frontend/src/app/directory/page.tsx) and open a record. The dashboard brings stored observations, extracted fields and model estimates into one view. Each has a different source, so a useful first check is to compare a parsed lab value with the original sample document.
 
-## 🖥️ Application Architecture
+## From a document to a chart
 
-```mermaid
-graph TD
-    UI[Next.js + React Dashboard]
-    API[FastAPI Backend]
-    ML[ML / AI Pipelines]
-    DB[(SQL Database)]
-    FILES[Uploaded Documents & Images]
-
-    UI -->|REST API| API
-    API --> ML
-    API --> DB
-    API --> FILES
-    ML --> DB
-```
-
-### Frontend
-
-The frontend is built with **Next.js and React**, with Three.js tooling, GSAP animations, Recharts visualizations, Axios-based API communication, and Tailwind CSS support. fileciteturn67file0L2-L5
-
-### Backend
-
-The backend uses **FastAPI** with Uvicorn, Pydantic, SQLAlchemy, authentication libraries, rate limiting, machine-learning libraries, computer-vision tooling, OCR/NLP packages, and Google AI integration. fileciteturn66file0L2-L5
-
-## 📸 Interface Preview
-
-The repository includes interface screenshots under `docs/images/`, covering the main portal, patient directory, patient profile/dashboard, and recovery intelligence workflow.
-
-| Clinical Portal | Patient Directory |
+| Step | Implementation |
 | --- | --- |
-| ![Clinical Portal](docs/images/01_login.png) | ![Patient Directory](docs/images/02_directory.png) |
+| Ingest a sample | The [upload route](backend/app/api/endpoints/documents.py) accepts PDF, JPEG, PNG and TIFF files and schedules background processing. The document category determines which parser runs. |
+| Extract fields | Lab reports use embedded PDF text when available, then EasyOCR when needed. The [lab parser](backend/app/services/lab_parser.py) turns text into rows. [Handwritten notes](backend/app/services/doctor_notes_ocr.py) use a separate TrOCR path with an EasyOCR fallback. |
+| Estimate risk | The [analysis endpoint](backend/app/api/endpoints/predict.py) passes structured features to the [AI engine](backend/app/services/ai_engine.py). The [diagnostic module](backend/app/services/diagnostic_engine.py) includes XGBoost inference and SHAP explanations. |
+| Chart recovery | The [recovery service](backend/app/services/recovery_engine.py) builds a 90-day trajectory. The [recovery routes](backend/app/api/endpoints/recovery.py) expose the analysis, trajectory and scenario comparison. |
+| Explore other inputs | Separate routes handle [radiology images](backend/app/api/endpoints/radiology.py) and [ECG scans](backend/app/api/endpoints/ecg.py). Both depend on additional model and processing resources. |
 
-| Patient Dashboard | Recovery Intelligence |
-| --- | --- |
-| ![Patient Dashboard](docs/images/03_patient_profile.png) | ![Recovery Intelligence](docs/images/04_recovery_intelligence.png) |
+### What the scenario comparison measures
 
-## 🏗️ Key Engineering Areas
+`POST /api/v1/patients/{uid}/recovery/simulate` runs the recovery calculation twice. It first uses the baseline record, then repeats the calculation with selected inputs changed. The response includes differences between the two estimates. The route rejects changes to fixed fields such as age.
 
-### 1. Risk & Recovery Modeling
+A difference between two model outputs cannot establish a treatment effect. DoWhy appears in the [dependencies](backend/requirements.txt). The active simulation route reruns the recovery model. The separate [causality](backend/app/api/endpoints/causality.py) and [survival](backend/app/api/endpoints/survival.py) routers are outside the current [FastAPI route list](backend/app/main.py).
 
-Multiple supervised-learning approaches are used to investigate stroke risk and recovery outcomes. Survival-analysis models extend the system beyond a simple classification result by modeling predicted recovery trajectories.
+## Models and reproducibility
 
-### 2. Causal AI Sandbox
+The repository includes [some model files](backend/app/models/stroke_consensus/) and [feature-set experiments](backend/models/featureset_multimodels/). A fresh clone lacks several trained artifacts referenced by the services.
 
-The DoWhy-based sandbox provides an experimental **what-if** workflow. Users can alter selected modifiable variables and inspect how those changes affect the model's estimated outcome.
+- **Tabular and recovery models** — The loaders look for files such as `srris_medical_v2.pkl`, `survival_rsf_model.pkl` and `recovery_outcome_model.pkl`. Some paths have fallbacks. A successful API startup alone cannot confirm that a particular model loaded.
+- **Vision** — The [radiology service](backend/app/services/radiology_service.py) defines VGG19 and DenseNet121 architectures. The loader checks for `vgg_unfrozen.weights.h5`. Base image weights alone do not reproduce the trained classifier.
+- **OCR** — The first use of handwriting recognition can download model files. Keep model downloads and local disk space in mind before running a full document workflow.
 
-This is intended as a demonstration of causal-inference concepts, not as validated treatment guidance.
+After signing in, call `GET /health/models` to check the two recovery model bundles. This endpoint covers the recovery outcome and secondary random forest models only.
 
-### 3. Medical Image Analysis
+## Run locally
 
-Computer-vision pipelines process CT/MRI-style medical images and investigate lesion classification using deep-learning models and image-processing tools.
+Use Python 3.11 and Node.js 22.12+ with npm. The Python dependencies include TensorFlow, PyTorch and scikit-survival. The commands below use a POSIX shell.
 
-### 4. OCR + NLP
-
-The document pipeline combines OCR and NLP tooling to convert unstructured clinical documents into structured information that can be displayed in the application.
-
-### 5. ECG Processing
-
-Signal-processing workflows use NeuroKit2 and related Python tooling to work with ECG data and investigate rhythm-related features.
-
-## 🛠️ Tech Stack
-
-**Frontend**
-
-- Next.js
-- React
-- Tailwind CSS
-- Three.js / React Three Fiber
-- GSAP
-- Recharts
-- Axios
-
-**Backend**
-
-- Python
-- FastAPI
-- Uvicorn
-- Pydantic
-- SQLAlchemy
-- JWT/authentication tooling
-- SlowAPI
-
-**AI / Data**
-
-- Scikit-learn
-- XGBoost
-- LightGBM
-- CatBoost
-- SHAP
-- Scikit-survival
-- DoWhy
-- PyTorch
-- TensorFlow / Keras
-- Transformers
-- EasyOCR
-- OpenCV
-- NeuroKit2
-- Pandas / NumPy / SciPy
-
-**Infrastructure**
-
-- Docker
-- Docker Compose
-- Environment-based configuration
-
-## 📁 Repository Structure
-
-```text
-SRRIS-Stroke-Risk-Recovery-Information-System-/
-├── backend/
-│   ├── app/
-│   ├── scripts/
-│   ├── tests/
-│   ├── requirements.txt
-│   └── ...
-├── frontend/
-│   ├── app/
-│   ├── components/
-│   ├── public/
-│   ├── package.json
-│   └── ...
-├── docs/
-│   └── images/
-├── .env.example
-├── backend.Dockerfile
-├── frontend.Dockerfile
-├── docker-compose.yml
-└── README.md
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Python 3.11
-- Node.js 18+
-- npm
-- Docker / Docker Compose (optional)
-
-### Backend
-
-```bash
-cd backend
+```sh
+git clone https://github.com/Lavish911/SRRIS-Stroke-Risk-Recovery-Information-System-.git srris
+cd srris/backend
 python -m venv .venv
-```
-
-Activate the environment:
-
-```bash
-# Windows
-.venv\Scripts\activate
-
-# macOS / Linux
 source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
 ```
 
-Install dependencies:
+On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1`. Set a unique `JWT_SECRET_KEY` in `backend/.env` before starting the API. Configure `GOOGLE_API_KEY` only for features that call Gemini. Keep both keys out of source control.
 
-```bash
-pip install -r requirements.txt
-```
+For a fresh local database, run the [seed script](backend/app/db/seed_scientific_data.py) once. It creates local demo accounts and generates 500 synthetic records. Use its demo account settings for local sign-in.
 
-Create a local `.env` from `.env.example` and configure the required environment variables.
-
-Start the API:
-
-```bash
+```sh
+python -m app.db.seed_scientific_data
 python run.py
 ```
 
-### Frontend
+Check `http://127.0.0.1:8080/docs` for the registered endpoints. Start the frontend from the repository root in a second terminal.
 
-In a second terminal:
-
-```bash
+```sh
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-The development frontend runs on the local Next.js development server.
+Open `http://localhost:3000`. [Next.js rewrites](frontend/next.config.ts) forward `/api` and `/uploads` to `127.0.0.1:8080`. The [Compose configuration](docker-compose.yml) uses port 8000 and a separate backend container. For container development, adjust the proxy destination to the backend service before building the frontend.
 
-### Docker
+## Check the setup
 
-The repository also includes separate frontend/backend Dockerfiles and a `docker-compose.yml` for containerized development.
+- **API** — With the seeded API running, run `python tests/test_api.py` from `backend/` in the virtual environment. This [smoke script](backend/tests/test_api.py) makes HTTP requests to a running local server and requires the Python `requests` package.
+- **Dashboard** — Run `npm run lint` from `frontend/`. The [login component test](frontend/src/app/__tests__/LoginPage.test.tsx) uses Vitest and a DOM environment. The [package scripts](frontend/package.json) do not define `npm test`.
 
-## 🔐 Configuration & Security
+## Project team
 
-- Keep secrets in local environment variables; never commit real API keys or credentials.
-- Use `.env.example` as the configuration template.
-- Authentication and authorization should be reviewed before any real deployment.
-- Do not use generated predictions as medical advice or clinical decisions.
-- Any deployment handling real patient information would require appropriate security, privacy, regulatory, and clinical validation beyond this project.
-
-## 🧪 Testing
-
-The project includes backend and frontend testing infrastructure. Before submitting changes, run the relevant test commands defined by the current backend/frontend setup.
-
-## 🎯 Why I Built It
-
-SRRIS was built to explore a difficult engineering problem: **how can different AI systems—tabular ML, computer vision, NLP/OCR, signal processing, survival analysis, and causal inference—work together inside one usable application?**
-
-The project demonstrates my interest in building AI systems beyond isolated notebooks: connecting models to APIs, application logic, data storage, visualization, authentication, and a user-facing interface.
-
-## 👨‍💻 Contributors
-
-SRRIS was developed collaboratively. Lavish Rahangdale contributed as part of the project team.
-
-## 📌 Project Status
-
-SRRIS is an experimental/research-oriented portfolio project. The repository contains multiple AI/ML modules and application infrastructure, and individual models may require local datasets, trained weights, system dependencies, or additional configuration to reproduce every workflow.
+Lavish Rahangdale contributed to SRRIS as part of a team. This repository is a fork of the [collaborative project hosted by OmNinave](https://github.com/OmNinave/SRRIS-Stroke-Risk-Recovery-Information-System-).
